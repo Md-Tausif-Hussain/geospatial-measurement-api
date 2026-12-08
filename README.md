@@ -1,6 +1,8 @@
 
 # Geospatial Measurement API
 
+[![Python Tests](https://github.com/Md-Tausif-Hussain/geospatial-measurement-api/actions/workflows/tests.yml/badge.svg)](https://github.com/Md-Tausif-Hussain/geospatial-measurement-api/actions/workflows/tests.yml)
+
 A REST API built with FastAPI and GeoPandas to upload, process, and calculate measurements from geospatial files.
 
 The API supports KML files and ZIP archives containing Shapefiles. It extracts geographic features, identifies their geometry types and coordinate reference systems (CRS), and calculates area and length measurements using appropriate projected coordinate systems.
