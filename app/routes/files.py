@@ -3,12 +3,11 @@ import shutil
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from app.storage import FILE_RECORDS, FEATURE_RECORDS
 from app.services.file_processor import read_geospatial_file
 from app.services.measurement import calculate_measurements
-
+from app.storage import FEATURE_RECORDS, FILE_RECORDS
 
 router = APIRouter()
 
@@ -37,15 +36,15 @@ def cleanup_failed_upload(file_path: Path, file_id: str):
 
 
 @router.post("/")
-async def upload_file(file: UploadFile = File(...)):
+async def upload_file(file: UploadFile = File(...)):  # noqa: B008
 
     if not file.filename:
         raise HTTPException(
             status_code=400,
-            detail="Filename is required."
+            detail="Filename is required.",
         )
 
-    # Normalize the filename before checking its extension
+    # Normalize the filename before checking its extension.
     original_filename = Path(
         file.filename.replace("\\", "/")
     ).name
@@ -55,7 +54,7 @@ async def upload_file(file: UploadFile = File(...)):
     if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=400,
-            detail="Only KML and ZIP files are supported."
+            detail="Only KML and ZIP files are supported.",
         )
 
     file_id = str(uuid.uuid4())
@@ -66,9 +65,8 @@ async def upload_file(file: UploadFile = File(...)):
     try:
         file_size = 0
 
-        # Save the upload in chunks to limit memory usage
+        # Save the upload in chunks to limit memory usage.
         with file_path.open("wb") as destination:
-
             while True:
                 chunk = await file.read(CHUNK_SIZE)
 
@@ -80,7 +78,7 @@ async def upload_file(file: UploadFile = File(...)):
                 if file_size > MAX_FILE_SIZE:
                     raise HTTPException(
                         status_code=413,
-                        detail="File size exceeds 50 MB."
+                        detail="File size exceeds 50 MB.",
                     )
 
                 destination.write(chunk)
@@ -88,10 +86,10 @@ async def upload_file(file: UploadFile = File(...)):
         if file_size == 0:
             raise HTTPException(
                 status_code=400,
-                detail="Uploaded file is empty."
+                detail="Uploaded file is empty.",
             )
 
-        # Process uploaded geospatial file
+        # Process the uploaded geospatial file.
         result = read_geospatial_file(file_path, file_id)
 
         metadata = {
@@ -101,23 +99,23 @@ async def upload_file(file: UploadFile = File(...)):
             "file_size": file_size,
             "feature_count": result["feature_count"],
             "crs": result["crs"],
-            "status": "COMPLETED"
+            "status": "COMPLETED",
         }
 
-        # Store metadata and extracted features
+        # Store metadata and extracted features.
         FILE_RECORDS[file_id] = metadata
         FEATURE_RECORDS[file_id] = result["features"]
 
         return {
             **metadata,
-            "message": "File uploaded and processed successfully."
+            "message": "File uploaded and processed successfully.",
         }
 
     except HTTPException:
         cleanup_failed_upload(file_path, file_id)
         raise
 
-    except Exception:
+    except Exception:  # noqa: BLE001
         cleanup_failed_upload(file_path, file_id)
 
         raise HTTPException(
@@ -125,8 +123,8 @@ async def upload_file(file: UploadFile = File(...)):
             detail=(
                 "File processing failed. "
                 "Please verify that the uploaded geospatial file is valid."
-            )
-        )
+            ),
+        ) from None
 
     finally:
         await file.close()
@@ -138,7 +136,7 @@ def get_file_info(file_id: str):
     if file_id not in FILE_RECORDS:
         raise HTTPException(
             status_code=404,
-            detail="File not found."
+            detail="File not found.",
         )
 
     return FILE_RECORDS[file_id]
@@ -147,17 +145,17 @@ def get_file_info(file_id: str):
 @router.get("/{file_id}/measurements/")
 def get_file_measurements(file_id: str):
 
-    # Check whether file exists
+    # Check whether the file exists.
     if file_id not in FILE_RECORDS:
         raise HTTPException(
             status_code=404,
-            detail="File not found."
+            detail="File not found.",
         )
 
     if file_id not in FEATURE_RECORDS:
         raise HTTPException(
             status_code=404,
-            detail="Extracted feature data not found."
+            detail="Extracted feature data not found.",
         )
 
     metadata = FILE_RECORDS[file_id]
@@ -166,7 +164,7 @@ def get_file_measurements(file_id: str):
     try:
         result = calculate_measurements(
             features,
-            metadata["crs"]
+            metadata["crs"],
         )
 
         return {
@@ -175,11 +173,11 @@ def get_file_measurements(file_id: str):
             "feature_count": metadata["feature_count"],
             "source_crs": metadata["crs"],
             "measurement_crs": result["measurement_crs"],
-            "measurements": result["measurements"]
+            "measurements": result["measurements"],
         }
 
-    except Exception:
+    except Exception:  # noqa: BLE001
         raise HTTPException(
             status_code=422,
-            detail="Measurement calculation failed."
-        )
+            detail="Measurement calculation failed.",
+        ) from None

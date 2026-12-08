@@ -7,7 +7,6 @@ from pathlib import Path, PurePosixPath
 
 import geopandas as gpd
 
-
 # ZIP archive security limits
 MAX_ZIP_ENTRIES = 1000
 MAX_TOTAL_UNCOMPRESSED_SIZE = 200 * 1024 * 1024
@@ -21,13 +20,13 @@ ALLOWED_SHAPEFILE_EXTENSIONS = {
     ".shx",
     ".dbf",
     ".prj",
-    ".cpg"
+    ".cpg",
 }
 
 REQUIRED_SHAPEFILE_EXTENSIONS = {
     ".shp",
     ".shx",
-    ".dbf"
+    ".dbf",
 }
 
 
@@ -81,9 +80,7 @@ def extract_shapefile_archive(file_path, file_id):
     file_path = Path(file_path)
 
     # Use the actual upload directory instead of hardcoding "uploads"
-    extract_dir = (
-        file_path.parent / file_id / "extracted"
-    )
+    extract_dir = file_path.parent / file_id / "extracted"
 
     extraction_started = False
 
@@ -122,7 +119,6 @@ def extract_shapefile_archive(file_path, file_id):
             seen_names = set()
 
             for info in archive_infos:
-
                 member = validate_zip_member(info)
 
                 normalized_name = member.as_posix().casefold()
@@ -133,7 +129,6 @@ def extract_shapefile_archive(file_path, file_id):
                     )
 
                 seen_names.add(normalized_name)
-
                 validated_entries.append((info, member))
 
             # Identify Shapefile candidates
@@ -149,7 +144,7 @@ def extract_shapefile_archive(file_path, file_id):
                     "ZIP must contain exactly one Shapefile."
                 )
 
-            shp_info, shp_member = shp_entries[0]
+            _, shp_member = shp_entries[0]
 
             base_name = shp_member.stem.casefold()
             parent = shp_member.parent
@@ -158,7 +153,6 @@ def extract_shapefile_archive(file_path, file_id):
             selected_files = []
 
             for info, member in validated_entries:
-
                 if info.is_dir():
                     continue
 
@@ -201,36 +195,33 @@ def extract_shapefile_archive(file_path, file_id):
 
             # Extract selected files using bounded memory
             for info, member in selected_files:
-
                 destination = extract_dir / member.name
                 component_size = 0
 
-                with archive.open(info, "r") as source:
-                    with destination.open("xb") as target:
+                with (
+                    archive.open(info, "r") as source,
+                    destination.open("xb") as target,
+                ):
+                    while True:
+                        chunk = source.read(CHUNK_SIZE)
 
-                        while True:
-                            chunk = source.read(CHUNK_SIZE)
+                        if not chunk:
+                            break
 
-                            if not chunk:
-                                break
+                        component_size += len(chunk)
+                        actual_total_size += len(chunk)
 
-                            component_size += len(chunk)
-                            actual_total_size += len(chunk)
+                        if component_size > MAX_COMPONENT_SIZE:
+                            raise ValueError(
+                                "Shapefile component exceeds size limit."
+                            )
 
-                            # Enforce actual extraction limits
-                            if component_size > MAX_COMPONENT_SIZE:
-                                raise ValueError(
-                                    "Extracted component exceeds "
-                                    "the maximum allowed size."
-                                )
+                        if actual_total_size > MAX_TOTAL_UNCOMPRESSED_SIZE:
+                            raise ValueError(
+                                "Extracted data exceeds total size limit."
+                            )
 
-                            if actual_total_size > MAX_TOTAL_UNCOMPRESSED_SIZE:
-                                raise ValueError(
-                                    "Extracted ZIP contents exceed "
-                                    "the maximum allowed size."
-                                )
-
-                            target.write(chunk)
+                        target.write(chunk)
 
             return extract_dir / shp_member.name
 
@@ -251,26 +242,23 @@ def read_geospatial_file(file_path: Path, file_id: str):
     extension = file_path.suffix.lower()
 
     try:
-
         # Case 1: Read KML
         if extension == ".kml":
-
             gdf = gpd.read_file(
                 file_path,
-                engine="pyogrio"
+                engine="pyogrio",
             )
 
         # Case 2: Read ZIP containing a Shapefile
         elif extension == ".zip":
-
             shp_path = extract_shapefile_archive(
                 file_path,
-                file_id
+                file_id,
             )
 
             gdf = gpd.read_file(
                 shp_path,
-                engine="pyogrio"
+                engine="pyogrio",
             )
 
         else:
@@ -278,13 +266,12 @@ def read_geospatial_file(file_path: Path, file_id: str):
 
         # Extract feature information as GeoJSON
         feature_collection = json.loads(gdf.to_json())
-
         features = feature_collection["features"]
 
         return {
             "feature_count": len(gdf),
             "crs": str(gdf.crs) if gdf.crs else None,
-            "features": features
+            "features": features,
         }
 
     except Exception:
@@ -294,7 +281,7 @@ def read_geospatial_file(file_path: Path, file_id: str):
             extraction_parent = file_path.parent / file_id
             shutil.rmtree(
                 extraction_parent,
-                ignore_errors=True
+                ignore_errors=True,
             )
 
         raise

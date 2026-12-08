@@ -1,12 +1,13 @@
 
 import zipfile
+
 import pytest
 
 from app.services.file_processor import (
-    extract_shapefile_archive,
-    MAX_ZIP_ENTRIES,
-    MAX_TOTAL_UNCOMPRESSED_SIZE,
     MAX_COMPONENT_SIZE,
+    MAX_TOTAL_UNCOMPRESSED_SIZE,
+    MAX_ZIP_ENTRIES,
+    extract_shapefile_archive,
 )
 
 

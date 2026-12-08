@@ -1,16 +1,8 @@
 
-import pytest
 
-from shapely.geometry import (
-    Polygon,
-    LineString,
-    Point,
-    GeometryCollection,
-    mapping
-)
+from shapely.geometry import GeometryCollection, LineString, Point, Polygon, mapping
 
 from app.services.measurement import calculate_measurements
-
 
 SOURCE_CRS = "EPSG:4326"
 

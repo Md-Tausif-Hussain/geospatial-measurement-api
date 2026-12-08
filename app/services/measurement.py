@@ -1,7 +1,6 @@
 
 import geopandas as gpd
 
-
 POLYGON_TYPES = {"Polygon", "MultiPolygon"}
 LINE_TYPES = {"LineString", "MultiLineString"}
 POINT_TYPES = {"Point", "MultiPoint"}

@@ -3,9 +3,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.storage import FILE_RECORDS, FEATURE_RECORDS
 from app.routes import files as files_module
-
+from app.storage import FEATURE_RECORDS, FILE_RECORDS
 
 client = TestClient(app)
 
