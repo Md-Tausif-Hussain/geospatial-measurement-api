@@ -6,6 +6,26 @@ A REST API built with **FastAPI** and **GeoPandas** to upload, process, and calc
 
 The API supports KML files and ZIP archives containing Shapefiles. It extracts geographic features, identifies their geometry types and coordinate reference systems (CRS), and calculates area and length measurements using appropriate projected coordinate systems.
 
+---
+
+## Screenshots
+
+### 1. API Documentation — Swagger UI
+
+![Swagger UI](screenshots/swagger-ui.png)
+
+### 2. File Upload — Successful Response
+
+![File Upload](screenshots/file-upload.png)
+
+### 3. Geospatial Measurements — API Response
+
+![Measurements](screenshots/measurements.png)
+
+### 4. GitHub Actions — Automated Tests
+
+![GitHub Actions](screenshots/github-actions.png)
+
 ## Features
 
 - Upload KML files and ZIP archives containing Shapefiles.
